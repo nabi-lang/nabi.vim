@@ -1,0 +1,57 @@
+#!/bin/sh
+# Writes the keyword lines of syntax/nabi.vim and syntax/nabion.vim from
+# nabi-syntax's grammars/keywords.nabion: the lines between the
+# `" BEGIN keywords` and `" END keywords` markers.
+#
+#   scripts/gen-syntax KEYWORDS.nabion [SYNTAX_DIR]
+set -eu
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+keywords=$1
+dir=${2:-$root/syntax}
+
+# One `lang scope word..` line per keywords.nabion tuple.
+tuples=$(sed -n 's/^ *( *"\([^"]*\)", *"\([^"]*\)", *\[\(.*\)\] *), *$/\1 \2 \3/p' "$keywords" | tr -d '",')
+[ -n "$tuples" ] || { echo "gen-syntax: no keyword lists in $keywords" >&2; exit 1; }
+
+# The Vim group of each class; classes without one are names or are
+# matched by syntax/*.vim itself (path roots, `pub(pkg)`).
+group() {
+	case "$1 $2" in
+	"nabi keyword.control") echo nabiKeyword ;;
+	"nabi storage.type" | "nabi storage.type.any") echo nabiStorage ;;
+	"nabi storage.modifier") echo nabiModifier ;;
+	"nabi keyword.other" | "nabi keyword.other.reserved") echo nabiOther ;;
+	"nabi keyword.operator.word") echo nabiOperatorWord ;;
+	"nabi constant.language.boolean") echo nabiBoolean ;;
+	"nabi constant.language.none") echo nabiNone ;;
+	"nabi variable.language.self") echo nabiSelf ;;
+	"nabi support.type.primitive") echo nabiType ;;
+	"nabion constant.language.boolean") echo nabionBoolean ;;
+	"nabion constant.language.none") echo nabionNone ;;
+	esac
+}
+
+lines() {
+	echo "$tuples" | while read -r lang scope words; do
+		[ "$lang" = "$1" ] || continue
+		g=$(group "$lang" "$scope")
+		[ -n "$g" ] || continue
+		echo "$words" | tr ' ' '\n' | awk -v g="$g" '
+			{ if (line != "" && length(line) + length($0) > 70) { print line; line = "" }
+			  line = line == "" ? "syn keyword " g " " $0 : line " " $0 }
+			END { if (line != "") print line }'
+	done
+}
+
+for lang in nabi nabion; do
+	f=$dir/$lang.vim
+	lines "$lang" >"$f.kw"
+	awk -v kw="$f.kw" '
+		/^" BEGIN keywords/ { print; while ((getline l < kw) > 0) print l; skip = 1; next }
+		/^" END keywords/ { skip = 0 }
+		!skip' "$f" >"$f.new"
+	rm "$f.kw"
+	grep -q '^" BEGIN keywords' "$f.new" || { echo "gen-syntax: no BEGIN keywords marker in $f" >&2; rm "$f.new"; exit 1; }
+	mv "$f.new" "$f"
+done

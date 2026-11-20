@@ -1,0 +1,74 @@
+*nabi.txt*	Nabi language support for Vim and Neovim	Version 0.1.0
+
+Author:  The Nabi contributors
+License: MIT OR Apache-2.0
+Home:    https://github.com/nabi-lang/nabi.vim
+
+==============================================================================
+CONTENTS						*nabi-contents*
+
+  1. Intro ..................................... |nabi-intro|
+  2. Highlighting .............................. |nabi-highlighting|
+  3. Language server ........................... |nabi-lsp|
+  4. Options ................................... |nabi-options|
+  5. Changes ................................... |nabi-changes|
+
+==============================================================================
+1. Intro						*nabi* *nabi-intro*
+
+Filetype detection, syntax, indentation and filetype settings for Nabi
+(`*.nabi`) and NABION (`*.nabion`, `nabi.lock`). On Neovim, also tree-sitter
+highlighting and the language server `nabils` through the built-in client.
+
+Filetypes are `nabi` and `nabion`. Buffers of either use 4-space indents
+and `//` comments.
+
+==============================================================================
+2. Highlighting						*nabi-highlighting*
+
+Vim uses `syntax/nabi.vim` and `syntax/nabion.vim`.
+
+Neovim (0.9 or later) highlights with tree-sitter when the `nabi` and
+`nabion` parsers load, and with the Vim syntax otherwise. With
+nvim-treesitter loaded before this plugin: >vim
+	:TSInstall nabi nabion
+<
+Without it, build the parsers from a nabi-syntax checkout with the
+tree-sitter CLI and put `parser/nabi.so` and `parser/nabion.so` on the
+'runtimepath'. The queries ship with this plugin.
+
+==============================================================================
+3. Language server					*nabi-lsp*
+
+Neovim (0.8 or later) starts `nabils` for every `nabi` buffer, rooted at the
+nearest `nabi.nabion`, when `nabils` is executable. Install Nabi 0.1 or
+later: https://nabi-lang.org/download
+
+The server gives diagnostics, hover, go to definition, completion,
+signature help, rename and quick fixes, on Neovim's default LSP keys.
+
+For Vim, point any LSP client (coc.nvim, vim-lsp) at the command `nabils`
+for the filetype `nabi`; it speaks LSP over stdin and stdout.
+
+==============================================================================
+4. Options						*nabi-options*
+
+							*g:nabi_lsp*
+g:nabi_lsp		Set to 0 to not start `nabils`. Highlighting stays.
+			Default: unset (start it).
+
+							*g:nabi_server*
+g:nabi_server		The server command: a string, or a list of the
+			program and its arguments.
+			Default: "nabils"
+
+							*g:nabi_treesitter*
+g:nabi_treesitter	Set to 0 to keep the Vim syntax on Neovim.
+			Default: unset (tree-sitter when the parsers load).
+
+==============================================================================
+5. Changes						*nabi-changes*
+
+0.1.0	First release. See CHANGELOG.md.
+
+ vim:tw=78:ts=8:noet:ft=help:norl:
