@@ -17,7 +17,7 @@ permissions:
 jobs:
   dco:
     name: DCO
-    uses: nabi-lang/.github/.github/workflows/reusable-dco.yml@v1.0.2
+    uses: nabi-lang/.github/.github/workflows/reusable-dco.yml@v1.0.3
 
   # queries/ and the keyword lines of syntax/ must match nabi-syntax.rev.
   sync:
@@ -44,7 +44,7 @@ jobs:
         with:
           node-version: 24
       - name: Install Nabi from the test fixture pin
-        uses: nabi-lang/.github/actions/install-nabi@v1.0.2
+        uses: nabi-lang/.github/actions/install-nabi@v1.0.3
         with:
           pin: test/fixture/nabi.nabion
       - name: Install Neovim 0.12.6
