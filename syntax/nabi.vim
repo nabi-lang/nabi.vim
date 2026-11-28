@@ -54,7 +54,7 @@ syn region  nabiString start=+\<\h\w*"+ skip=+\\"+ end=+"+ contains=nabiEscape
 syn region  nabiString start=+\%(\<b\)\="+ skip=+\\"+ end=+"+ contains=nabiEscape
 syn region  nabiRawString start=+\<r\z(#*\)"+ end=+"\z1+
 syn region  nabiFString matchgroup=nabiString start=+f"+ skip=+\\"+ end=+"+ contains=nabiEscape,nabiInterp
-syn region  nabiInterp matchgroup=nabiInterpDelim start=+{+ end=+}+ contained contains=nabiNumber,nabiBoolean,nabiNone,nabiType,nabiUserType,nabiString,nabiRawString,nabiRawIdent,nabiMacro
+syn region  nabiInterp matchgroup=nabiInterpDelim start=+{+ end=+}+ contained contains=nabiKeyword,nabiStorage,nabiModifier,nabiOther,nabiOperatorWord,nabiPathRoot,nabiSelf,nabiFunction,nabiNumber,nabiBoolean,nabiNone,nabiType,nabiUserType,nabiString,nabiRawString,nabiFString,nabiChar,nabiRawIdent,nabiMacro
 syn match   nabiEscape "\\." contained
 syn match   nabiChar "\%(\<[bc]\)\='\%(\\.\|[^'\\]\)'"
 
