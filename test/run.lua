@@ -12,6 +12,7 @@ end
 if os.getenv("NABILS") then
   vim.g.nabi_server = os.getenv("NABILS")
 end
+vim.g.nabi_settings = { checkOn = "change", inlayHints = true }
 vim.cmd("filetype plugin indent on")
 vim.cmd("syntax on")
 for _, f in ipairs(vim.fn.glob(root .. "/plugin/*", false, true)) do
@@ -62,6 +63,32 @@ check("indent after an opening brace", function()
   assert(ind == 4, "indent " .. tostring(ind))
 end)
 
+check(":compiler nabi reads nabic's diagnostics", function()
+  assert(vim.bo[buf].makeprg == "nabi $*", vim.bo[buf].makeprg)
+  vim.fn.setqflist({}, "r", {
+    efm = vim.bo[buf].errorformat,
+    lines = {
+      "   Compiling fixture (.)",
+      "error[E0040]: mismatched types: `let x` expects `i64`, found `str`",
+      "  --> src/main.nabi:2:18",
+      "   |",
+      ' 2 |     let x: i64 = "a";',
+      "   |                  ^^^",
+      "   |",
+      "   = help: or, to keep the `str`, drop `: i64`",
+      "warning[E0131]: unused variable `y`",
+      "  --> src/lib.nabi:7:9",
+      "error: could not build fixture (1 error, 1 warning)",
+    },
+  })
+  local qf = vim.tbl_filter(function(e) return e.valid == 1 end, vim.fn.getqflist())
+  assert(#qf == 2, vim.inspect(qf))
+  assert(qf[1].type == "E" and qf[1].nr == 40 and qf[1].lnum == 2 and qf[1].col == 18, vim.inspect(qf[1]))
+  assert(qf[1].text:find("drop `: i64`", 1, true), qf[1].text)
+  assert(qf[2].type == "W" and qf[2].lnum == 7 and qf[2].col == 9, vim.inspect(qf[2]))
+  assert(vim.fn.bufname(qf[2].bufnr) == "src/lib.nabi", vim.fn.bufname(qf[2].bufnr))
+end)
+
 local ts = pcall(vim.treesitter.language.inspect, "nabi")
 if ts then
   check("tree-sitter highlights the buffer", function()
@@ -98,6 +125,60 @@ check("nabils attaches", function()
   end)
   assert(client.server_info and client.server_info.name == "nabils")
   assert(client.root_dir == root .. "/test/fixture", tostring(client.root_dir))
+end)
+
+check("nabils gets the settings and the lens commands", function()
+  assert(client.config.init_options.checkOn == "change", vim.inspect(client.config.init_options))
+  assert(client.settings.nabi.inlayHints == true, vim.inspect(client.settings))
+  local cmds = client.config.capabilities.experimental.commands.commands
+  table.sort(cmds)
+  assert(vim.deep_equal(cmds, { "nabi.run", "nabi.test" }), vim.inspect(cmds))
+  assert(type(vim.lsp.commands["nabi.run"]) == "function")
+end)
+
+check("nabils offers Run and Run test lenses, if it serves lenses", function()
+  if not client.server_capabilities.codeLensProvider then
+    print("     (this nabils serves no code lenses)")
+    return
+  end
+  local found = {}
+  wait("lenses", 30000, function()
+    local res = vim.lsp.buf_request_sync(buf, "textDocument/codeLens", {
+      textDocument = vim.lsp.util.make_text_document_params(buf),
+    }, 5000)
+    found = {}
+    for _, r in pairs(res or {}) do
+      for _, l in ipairs(r.result or {}) do
+        table.insert(found, l.command.command)
+      end
+    end
+    return #found == 2
+  end)
+  table.sort(found)
+  assert(vim.deep_equal(found, { "nabi.run", "nabi.test" }), vim.inspect(found))
+end)
+
+check("nabi.test runs the test in a terminal", function()
+  local win = vim.api.nvim_get_current_win()
+  vim.lsp.commands["nabi.test"]({ arguments = { { uri = vim.uri_from_fname(main), name = "answer" } } }, {})
+  local term = vim.api.nvim_get_current_buf()
+  assert(vim.bo[term].buftype == "terminal")
+  local code = vim.fn.jobwait({ vim.b[term].terminal_job_id }, 120000)[1]
+  assert(code == 0, "exit " .. code)
+  vim.wait(200)
+  local text = table.concat(vim.api.nvim_buf_get_lines(term, 0, -1, false), "\n")
+  assert(text:find("test answer ... ok", 1, true) and text:find("1 passed", 1, true), text)
+  vim.api.nvim_buf_delete(term, { force = true })
+  vim.api.nvim_set_current_win(win)
+end)
+
+check("nabils attaches to a .nabion file", function()
+  vim.cmd.split(root .. "/test/fixture/nabi.nabion")
+  local nb = vim.api.nvim_get_current_buf()
+  wait("a client on nabi.nabion", 20000, function()
+    return #vim.lsp.get_clients({ bufnr = nb, name = "nabils" }) > 0
+  end)
+  vim.cmd.close()
 end)
 
 check("nabils answers hover", function()
@@ -138,6 +219,21 @@ check("vim.g.nabi_lsp = 0 keeps the server off", function()
   vim.cmd("silent edit!")
   vim.wait(500)
   assert(#vim.lsp.get_clients({ name = "nabils" }) == 0)
+end)
+
+check("af and if select a function and its body", function()
+  vim.cmd.edit(main)
+  local function sel(keys)
+    vim.cmd("normal " .. keys)
+    vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Esc>", true, false, true), "nx", false)
+    return { vim.fn.line("'<"), vim.fn.line("'>") }
+  end
+  local got = sel("8Gvaf")
+  assert(vim.deep_equal(got, { 6, 9 }), "af " .. vim.inspect(got))
+  got = sel("8Gvif")
+  assert(vim.deep_equal(got, { 8, 8 }), "if " .. vim.inspect(got))
+  got = sel("2Gvaf")
+  assert(vim.deep_equal(got, { 1, 4 }), "af in main " .. vim.inspect(got))
 end)
 
 os.exit(failed == 0 and 0 or 1)

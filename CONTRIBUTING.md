@@ -1,7 +1,8 @@
 # Contributing to nabi.vim
 
 The Vim and Neovim plugin for Nabi: filetype detection, syntax, indentation,
-tree-sitter queries, and LSP wiring to `nabils`.
+`:compiler nabi`, text objects, tree-sitter queries, and LSP wiring to
+`nabils`.
 
 ## Development
 
@@ -10,7 +11,8 @@ Point your plugin manager at a local checkout, or add this directory to your
 
 `queries/` and the keyword lines of `syntax/` come from
 [nabi-syntax](https://github.com/nabi-lang/nabi-syntax): change them there,
-then run `scripts/sync --from ../nabi-syntax`.
+then run `scripts/sync --from ../nabi-syntax`. The one exception is
+`queries/nabi/textobjects.scm`, the plugin's own, which the sync keeps.
 
 ## Testing
 
@@ -19,8 +21,9 @@ nvim --headless -u NONE -l test/run.lua
 ```
 
 runs the plugin on `test/fixture` in a headless Neovim: filetypes,
-settings, indent, highlighting, and `nabils` (attach, hover, diagnostics as
-you type). `NABILS=/path/to/nabils` tests another server. To test the
+settings, indent, highlighting, the compiler's errorformat, text objects,
+and `nabils` (attach, settings, lenses, `nabi.test` in a terminal, hover,
+diagnostics as you type). `NABILS=/path/to/nabils` tests another server. To test the
 tree-sitter side, build the parsers from a nabi-syntax checkout and point
 `NABI_PARSERS` at them:
 
