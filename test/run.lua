@@ -86,6 +86,7 @@ check(":compiler nabi reads nabic's diagnostics", function()
       "   |",
       ' 2 |     let x: i64 = "a";',
       "   |                  ^^^",
+      "   ::: src/meta.nabi:4:5: declared here",
       "   |",
       "   = help: or, to keep the `str`, drop `: i64`",
       "warning[E0131]: unused variable `y`",

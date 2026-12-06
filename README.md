@@ -74,6 +74,7 @@ list.
 :make check
 :make test parse        " the tests whose name contains parse
 :make run
+:make lint              " the lints, warnings and errors alike
 ```
 
 Paths are relative to the directory `nabi` runs in, so run Vim from the

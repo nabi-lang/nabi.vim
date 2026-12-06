@@ -50,6 +50,7 @@ list. >vim
 	:make check
 	:make test parse
 	:make run
+	:make lint
 <
 Paths are relative to the directory `nabi` runs in: run Vim from the
 package root, or |:cd| there.
