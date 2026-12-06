@@ -1,5 +1,5 @@
--- Neovim: start nabils for nabi buffers (and .nabion files) with the
--- built-in LSP client. Needs only this repo on the runtimepath.
+-- Neovim: start nabils for nabi buffers (and .nabion files and nabi.lock)
+-- with the built-in LSP client. Needs only this repo on the runtimepath.
 --   vim.g.nabi_lsp = 0           -- turn the server off (highlighting stays)
 --   vim.g.nabi_server = "nabils"  -- or a full path / { "nabils", "--flag" }
 --   vim.g.nabi_settings = {}      -- the server's `nabi` settings section
@@ -103,10 +103,6 @@ vim.api.nvim_create_autocmd("FileType", {
   group = group,
   callback = function(args)
     if vim.g.nabi_lsp == 0 then
-      return
-    end
-    -- nabils serves .nabion files; nabi.lock is NABION too but not its.
-    if args.match == "nabion" and not vim.api.nvim_buf_get_name(args.buf):match("%.nabion$") then
       return
     end
     local cmd = vim.g.nabi_server or "nabils"

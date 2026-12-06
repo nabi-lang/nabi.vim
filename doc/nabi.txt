@@ -75,13 +75,17 @@ For nvim-treesitter-textobjects, `queries/nabi/textobjects.scm` has
 ==============================================================================
 5. Language server					*nabi-lsp*
 
-Neovim (0.8 or later) starts `nabils` for every `nabi` buffer and every
-`*.nabion` file (not `nabi.lock`), rooted at the nearest `nabi.nabion`,
+Neovim (0.8 or later) starts `nabils` for every `nabi` buffer, every
+`*.nabion` file and `nabi.lock`, rooted at the nearest `nabi.nabion`,
 when `nabils` is executable. Install Nabi 0.1 or later:
 https://nabi-lang.org/download
 
 The server gives diagnostics, hover, go to definition, completion,
 signature help, rename and quick fixes, on Neovim's default LSP keys.
+In `nabi.nabion` and `nabi.lock` it completes keys, and package names,
+versions and features from the cached package index, and hover on a
+dependency shows its latest version. A `nabils` from before
+nabi-lang/nabi#243 checks `nabi.lock` as Nabi source.
 |g:nabi_settings| is its `nabi` settings section.
 
 							*nabi-codelens*
