@@ -9,9 +9,11 @@ CONTENTS						*nabi-contents*
 
   1. Intro ..................................... |nabi-intro|
   2. Highlighting .............................. |nabi-highlighting|
-  3. Language server ........................... |nabi-lsp|
-  4. Options ................................... |nabi-options|
-  5. Changes ................................... |nabi-changes|
+  3. Building and testing ...................... |nabi-compiler|
+  4. Text objects .............................. |nabi-textobjects|
+  5. Language server ........................... |nabi-lsp|
+  6. Options ................................... |nabi-options|
+  7. Changes ................................... |nabi-changes|
 
 ==============================================================================
 1. Intro						*nabi* *nabi-intro*
@@ -38,20 +40,66 @@ tree-sitter CLI and put `parser/nabi.so` and `parser/nabion.so` on the
 'runtimepath'. The queries ship with this plugin.
 
 ==============================================================================
-3. Language server					*nabi-lsp*
+3. Building and testing					*nabi-compiler*
 
-Neovim (0.8 or later) starts `nabils` for every `nabi` buffer, rooted at the
-nearest `nabi.nabion`, when `nabils` is executable. Install Nabi 0.1 or
-later: https://nabi-lang.org/download
+`nabi` buffers get |:compiler| `nabi`: 'makeprg' is `nabi $*` and
+'errorformat' reads the compiler's diagnostics (`error[E0040]: ...`, the
+`--> file:line:col` under it and its `= help:` notes) into the |quickfix|
+list. >vim
+	:make build
+	:make check
+	:make test parse
+	:make run
+<
+Paths are relative to the directory `nabi` runs in: run Vim from the
+package root, or |:cd| there.
+
+==============================================================================
+4. Text objects						*nabi-textobjects*
+
+In Visual and Operator-pending mode, in Vim and Neovim:
+
+	af	a function: its attributes and doc comments, `fn` line and
+		body					*nabi-af*
+	if	the lines of a function's body		*nabi-if*
+	ac	an item: struct, enum, union, trait, impl or mod, as af
+							*nabi-ac*
+	ic	the lines of an item's body		*nabi-ic*
+
+A count picks an enclosing one: `2vaf`. A body on one line selects what is
+between its braces.
+
+For nvim-treesitter-textobjects, `queries/nabi/textobjects.scm` has
+`@function`, `@class`, `@parameter`, `@call`, `@comment` and `@attribute`.
+
+==============================================================================
+5. Language server					*nabi-lsp*
+
+Neovim (0.8 or later) starts `nabils` for every `nabi` buffer and every
+`*.nabion` file (not `nabi.lock`), rooted at the nearest `nabi.nabion`,
+when `nabils` is executable. Install Nabi 0.1 or later:
+https://nabi-lang.org/download
 
 The server gives diagnostics, hover, go to definition, completion,
 signature help, rename and quick fixes, on Neovim's default LSP keys.
+|g:nabi_settings| is its `nabi` settings section.
+
+							*nabi-codelens*
+Above `fn main` and each `#[test]` the server puts Run and Run test code
+lenses. |vim.lsp.codelens.run()| (`grx` on Neovim 0.12) runs the one on
+the cursor line in a terminal split: `nabi run`, or
+`nabi test --exact <module>::<name>` at the package root.
 
 For Vim, point any LSP client (coc.nvim, vim-lsp) at the command `nabils`
-for the filetype `nabi`; it speaks LSP over stdin and stdout.
+for the filetypes `nabi` and `nabion`; it speaks LSP over stdin and stdout.
+Give it the settings as its `nabi` section (coc.nvim: `"settings"`,
+vim-lsp: `workspace_config`). The server offers its code lenses only to a
+client that lists `nabi.run` and `nabi.test` in
+`capabilities.experimental.commands.commands`; `:make run` and
+`:make test <name>` do the same from Vim.
 
 ==============================================================================
-4. Options						*nabi-options*
+6. Options						*nabi-options*
 
 							*g:nabi_lsp*
 g:nabi_lsp		Set to 0 to not start `nabils`. Highlighting stays.
@@ -62,12 +110,38 @@ g:nabi_server		The server command: a string, or a list of the
 			program and its arguments.
 			Default: "nabils"
 
+							*g:nabi_settings*
+g:nabi_settings		The server's settings, read when it starts. Every
+			key is optional: >lua
+	vim.g.nabi_settings = {
+	  checkOn = "change",        -- or "save"
+	  inlayHints = true,
+	  packageDiagnostics = true, -- false: open files only
+	  cfg = { "flag" },          -- extra --cfg flags
+	  features = { "name" },     -- package features
+	  lints = { dead_code = "allow" },
+	}
+<			Default: unset (the server's defaults).
+
+							*g:nabi_codelens*
+g:nabi_codelens		Set to 0 to hide the Run and Run test lenses.
+			Default: unset (show them).
+
+							*g:nabi_compiler*
+g:nabi_compiler		Set to 0 to not set |:compiler| `nabi` in `nabi`
+			buffers.
+			Default: unset (set it).
+
+							*g:nabi_textobjects*
+g:nabi_textobjects	Set to 0 to not map |nabi-textobjects|.
+			Default: unset (map them).
+
 							*g:nabi_treesitter*
 g:nabi_treesitter	Set to 0 to keep the Vim syntax on Neovim.
 			Default: unset (tree-sitter when the parsers load).
 
 ==============================================================================
-5. Changes						*nabi-changes*
+7. Changes						*nabi-changes*
 
 0.1.0	First release. See CHANGELOG.md.
 
