@@ -1,6 +1,6 @@
 " Vim compiler file for nabi, the Nabi package manager and build tool.
 "   :compiler nabi
-"   :make build   :make check   :make test   :make run
+"   :make build   :make check   :make test   :make run   :make lint
 " Diagnostics are nabic's: a head line, then where it is, then the
 " snippet and its notes:
 "   error[E0040]: mismatched types: `let x` expects `i64`, found `str`
@@ -9,6 +9,7 @@
 "    2 |     let x: i64 = "a";
 "      |                  ^^^
 "      = help: or, to keep the `str`, drop `: i64`
+" A label in another file is a `::: file:line:col: msg` line in between.
 " Paths are relative to the directory nabi runs in: Vim's.
 
 if exists("current_compiler")
@@ -37,6 +38,7 @@ CompilerSet errorformat=
       \%C%\\s%#\|%.%#,
       \%C%\\s%#%\\d%\\+\ \|%.%#,
       \%C%\\s%#...,
+      \%C%\\s%#:::\ %.%#,
       \%-G%.%#
 
 let &cpo = s:cpo_save
