@@ -110,8 +110,10 @@ vim.g.nabi_server = "/path/nabils"  -- override the command (string or table)
 The server gives hover (`K`), go to definition, completion (`<C-x><C-o>`),
 signature help (`<C-s>` in insert mode), rename (`grn`) and quick fixes
 (`gra`), including `nabi add` for a missing package. The keys are Neovim 0.11's
-defaults. `.nabion` files get it too, for their syntax errors (`nabi.lock`
-does not).
+defaults. `.nabion` files and `nabi.lock` get it too: syntax errors, and
+in `nabi.nabion` and `nabi.lock` completion of keys, and of package names,
+versions and features from the cached package index, with hover on a
+dependency.
 
 Settings go in `vim.g.nabi_settings`, read when the server starts; they
 reach it as `initializationOptions` and as its `nabi` section for

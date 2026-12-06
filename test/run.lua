@@ -50,6 +50,18 @@ check("filetype nabion for nabi.nabion", function()
   vim.cmd.close()
 end)
 
+-- Outside the fixture: a build there may write its own lock.
+local lockdir = vim.fn.tempname()
+vim.fn.mkdir(lockdir, "p")
+local lock = lockdir .. "/nabi.lock"
+vim.fn.writefile({ "Lock {", "    version: 1,", "    packages: [],", "}" }, lock)
+
+check("filetype nabion for nabi.lock", function()
+  vim.cmd.split(lock)
+  assert(vim.bo.filetype == "nabion", vim.bo.filetype)
+  vim.cmd.close()
+end)
+
 check("ftplugin settings", function()
   assert(vim.bo[buf].shiftwidth == 4 and vim.bo[buf].expandtab)
   assert(vim.bo[buf].commentstring == "// %s", vim.bo[buf].commentstring)
@@ -179,6 +191,47 @@ check("nabils attaches to a .nabion file", function()
     return #vim.lsp.get_clients({ bufnr = nb, name = "nabils" }) > 0
   end)
   vim.cmd.close()
+end)
+
+check("nabils attaches to nabi.lock", function()
+  vim.cmd.split(lock)
+  local lb = vim.api.nvim_get_current_buf()
+  wait("a client on nabi.lock", 20000, function()
+    return #vim.lsp.get_clients({ bufnr = lb, name = "nabils" }) > 0
+  end)
+  vim.cmd("bwipeout! " .. lb)
+  vim.fn.delete(lockdir, "rf")
+end)
+
+check("nabils completes nabi.nabion keys, if it serves them", function()
+  vim.cmd.split(root .. "/test/fixture/nabi.nabion")
+  local nb = vim.api.nvim_get_current_buf()
+  local client
+  wait("a client on nabi.nabion", 20000, function()
+    client = vim.lsp.get_clients({ bufnr = nb, name = "nabils" })[1]
+    return client ~= nil and client.server_capabilities ~= nil
+  end)
+  -- Manifest completion came with `"` as a trigger character.
+  local triggers = (client.server_capabilities.completionProvider or {}).triggerCharacters or {}
+  if not vim.tbl_contains(triggers, '"') then
+    print("     (this nabils does not complete manifests)")
+    vim.cmd.close()
+    return
+  end
+  -- Before the closing `}`: the fields not written yet.
+  local labels = {}
+  local res = vim.lsp.buf_request_sync(nb, "textDocument/completion", {
+    textDocument = vim.lsp.util.make_text_document_params(nb),
+    position = { line = vim.api.nvim_buf_line_count(nb) - 1, character = 0 },
+  }, 10000)
+  for _, r in pairs(res or {}) do
+    local items = r.result and (r.result.items or r.result) or {}
+    for _, i in ipairs(items) do
+      labels[i.label] = true
+    end
+  end
+  vim.cmd.close()
+  assert(labels.description and not labels.name, vim.inspect(labels))
 end)
 
 check("nabils answers hover", function()
